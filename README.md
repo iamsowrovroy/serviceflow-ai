@@ -1,50 +1,86 @@
 # ServiceFlow AI
 
-A learning-focused service booking SaaS prototype built with React, TypeScript, Express, and MongoDB.
+**Home-service bookings and job updates in one simple workspace.**
 
-## Current features
+ServiceFlow is a prototype for small home-service businesses. It gives customers a clear way to request a service and gives providers one place to review bookings and update their status.
 
-- Responsive landing page, booking flow, sign-in/register form, and customer/business/admin dashboards.
-- Email/password account registration and sign-in, with password hashing and HttpOnly cookie sessions.
-- Google Identity Services sign-in; the backend verifies Google's signed ID token before creating a session.
-- Role-protected booking routes when real authentication is enabled.
-- Express API for listing, creating, and updating booking status.
-- MongoDB persistence when configured. With no `MONGODB_URI`, the API reports `memory-demo`; real authentication requires MongoDB.
-- Demo mode remains available in the existing local environment for learning.
+> **Project status:** This is an MVP prototype. The booking flow, dashboards, API, MongoDB persistence, and authentication are implemented. AI scheduling, payments, and a verified provider marketplace are not implemented yet.
 
-## Requirements
+## The problem it tackles
 
-- Node.js 20.19+ or 22.12+.
-- npm.
-- MongoDB Community Server or a MongoDB Atlas database for persistent bookings and real accounts.
-- A Google OAuth 2.0 Web client ID to enable Google sign-in.
+Small providers often manage requests across calls and messages. Details get scattered, requests are easy to miss, and it takes extra effort to remember which jobs are pending or confirmed.
+
+ServiceFlow collects the job details in a booking form and keeps each request and its status in a provider dashboard. Customers can request home cleaning, plumbing, electrical, and heating or cooling services.
+
+**Who it is for:** independent home-service providers and small service teams that need a lightweight way to collect and track bookings.
+
+**Why a provider might pay for it:** it can reduce time spent sorting requests across channels and make it easier to see which jobs still need attention. The current project is a prototype; it does not include subscriptions or payment processing.
+
+## What works today
+
+- Responsive landing page, service catalog, and booking form.
+- Customer and business sign-in and registration with email/password.
+- Google sign-in using Google Identity Services and server-side ID-token verification.
+- MongoDB-backed users and bookings when authentication is enabled.
+- Customer dashboard for viewing bookings and business dashboard for changing booking status.
+- Role-protected API routes for customer and business accounts.
+- Demo mode for exploring the interface without real accounts.
+
+The admin dashboard is for demonstration. Public registration creates customer or business accounts; an administrator must provision admin accounts.
+
+## Not implemented yet
+
+- AI-based service recommendations, job intake, or schedule planning.
+- Provider search, verification, and marketplace matching.
+- Online payments, subscriptions, reviews, and automated email or SMS updates.
+- Production deployment, automated tests, and CI/CD.
+
+## Tech stack
+
+- **Frontend:** React, TypeScript, Vite
+- **Backend:** Node.js, Express
+- **Database:** MongoDB with Mongoose
+- **Authentication:** bcrypt password hashing, HttpOnly cookie sessions, Google Identity Services
 
 ## Run locally
 
-Open two terminals from this folder.
+Requirements: Node.js 20.19+ or 22.12+, npm, and MongoDB Community Server or a MongoDB Atlas database.
 
-### 1. Configure and run the API
+Open two terminals from the project root.
+
+### 1. Start the API
 
 ```powershell
 cd server
-Copy-Item .env.example .env
 npm install
+Copy-Item .env.example .env
 ```
 
-Edit `server/.env`:
+Set these values in `server/.env`:
 
-- Set `MONGODB_URI` to a running local MongoDB instance or Atlas connection string.
-- Set `JWT_SECRET` to a private random value of at least 32 characters.
-- Keep `AUTH_ENABLED=true` for real account sign-in.
-- Set `GOOGLE_CLIENT_ID` to the Web client ID created in Google Cloud Console.
+```dotenv
+PORT=5000
+HOST=127.0.0.1
+CLIENT_URL=http://127.0.0.1:5173
+MONGODB_URI=mongodb://127.0.0.1:27017/serviceflow
+AUTH_ENABLED=true
+JWT_SECRET=replace-with-a-private-random-secret-at-least-32-characters-long
+GOOGLE_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
+```
 
-Then run:
+For local MongoDB, make sure the MongoDB service is running. For Google sign-in, create a **Web application** OAuth client in Google Cloud and use the same client ID in both environment files. Add `http://127.0.0.1:5173` as an authorized JavaScript origin and add your account as a test user while the OAuth app is in Testing mode.
+
+Start the API:
 
 ```powershell
 npm run dev
 ```
 
-### 2. Configure and run the frontend
+The API runs at `http://127.0.0.1:5000`. Check `http://127.0.0.1:5000/api/health` to confirm the database connection.
+
+### 2. Start the frontend
+
+In a second terminal:
 
 ```powershell
 cd client
@@ -52,17 +88,24 @@ npm install
 Copy-Item .env.example .env.local
 ```
 
-Set the same Google Web client ID in `client/.env.local` as `VITE_GOOGLE_CLIENT_ID`. In Google Cloud Console, add `http://127.0.0.1:5173` as an authorized JavaScript origin. Then run:
+Set these values in `client/.env.local`:
+
+```dotenv
+VITE_API_URL=http://127.0.0.1:5000/api
+VITE_DEMO_MODE=false
+VITE_DEMO_LOGIN=false
+VITE_GOOGLE_CLIENT_ID=your-google-web-client-id.apps.googleusercontent.com
+```
+
+Start Vite and open the URL it prints:
 
 ```powershell
 npm run dev
 ```
 
-Open the Vite URL printed in the terminal. The API defaults to `http://127.0.0.1:5000`; check `GET /api/health` for the active database mode.
-
 ### Demo mode
 
-To continue using the local demo without a database, set `VITE_DEMO_LOGIN=true` and `VITE_DEMO_MODE=true` in `client/.env.local`. Demo accounts are browser-local and are not real authentication. Google sign-in is unavailable in demo mode.
+To explore without MongoDB or real accounts, set both `VITE_DEMO_MODE=true` and `VITE_DEMO_LOGIN=true` in `client/.env.local`. Demo bookings and sessions stay in the browser and are not real authentication. Google sign-in is disabled in demo mode.
 
 ## Build and lint
 
@@ -72,8 +115,9 @@ npm run build
 npm run lint
 ```
 
-## Security and current limitations
+## Security notes
 
-Never commit `.env` or `.env.local`; these files are ignored. Do not use demo mode or placeholder secrets with real customer data. Authentication and Google sign-in code are implemented, but require MongoDB, a private JWT secret, and a Google OAuth client ID to run. Admin accounts must be provisioned by an administrator; public registration only creates customer or business accounts.
-
-Gemini features, automated tests, Docker, CI/CD, production deployment, and monitoring remain on the roadmap. See `docs/learning-log.md` for progress.
+- Never commit `.env`, `.env.local`, database connection strings, or private secrets. These files are ignored by Git.
+- Use a private random `JWT_SECRET` of at least 32 characters for real authentication.
+- Keep the Google OAuth app in Testing mode until its public OAuth setup is ready; only listed test users can sign in while testing.
+- Do not use demo mode or placeholder secrets with real customer data.
