@@ -15,10 +15,14 @@ export default function GoogleSignInButton({ clientId, onCredential }: GoogleSig
 
   useEffect(() => {
     let cancelled = false
+    let renderedWidth = 0
     const renderButton = () => {
       const google = window.google
       const parent = container.current
       if (cancelled || !google || !parent) return
+      const width = Math.min(Math.max(parent.clientWidth || 360, 120), 360)
+      if (width === renderedWidth) return
+      renderedWidth = width
       google.accounts.id.initialize({
         client_id: clientId,
         callback: ({ credential }) => callback.current(credential),
@@ -29,7 +33,7 @@ export default function GoogleSignInButton({ clientId, onCredential }: GoogleSig
         size: 'large',
         shape: 'rectangular',
         text: 'continue_with',
-        width: Math.min(parent.clientWidth || 360, 360),
+        width,
       })
     }
 
@@ -48,8 +52,12 @@ export default function GoogleSignInButton({ clientId, onCredential }: GoogleSig
       script.addEventListener('load', renderButton)
     }
 
+    const resizeObserver = new ResizeObserver(renderButton)
+    if (container.current) resizeObserver.observe(container.current)
+
     return () => {
       cancelled = true
+      resizeObserver.disconnect()
       script?.removeEventListener('load', renderButton)
     }
   }, [clientId])
