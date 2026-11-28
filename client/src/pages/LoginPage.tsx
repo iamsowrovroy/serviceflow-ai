@@ -55,6 +55,12 @@ export default function LoginPage() {
     setError('')
   }
 
+  function explainGoogleSetup() {
+    setError(!googleClientId
+      ? 'Google sign-in is not connected yet. Add the Google Web Client ID to client/.env.local and server/.env.'
+      : 'Demo login is enabled. Turn off VITE_DEMO_LOGIN after MongoDB and server authentication are configured.')
+  }
+
   return (
     <main className="portal-page auth-layout">
       <Link className="brand portal-brand" to="/"><span className="brand-mark">S</span><span>serviceflow<span className="brand-ai">.ai</span></span></Link>
@@ -88,8 +94,8 @@ export default function LoginPage() {
         <div className="auth-divider"><span>or continue with</span></div>
         {googleClientId && !isDemoLogin
           ? <GoogleSignInButton clientId={googleClientId} onCredential={handleGoogleCredential} />
-          : <button className="google-signin-fallback" type="button" disabled><span aria-hidden="true">G</span> Continue with Google</button>}
-        {(!googleClientId || isDemoLogin) && <p className="auth-setup-note">Google sign-in will work after OAuth, database, and real-auth setup.</p>}
+          : <button className="google-signin-fallback" type="button" onClick={explainGoogleSetup}><span aria-hidden="true">G</span> Continue with Google</button>}
+        {(!googleClientId || isDemoLogin) && <p className="auth-setup-note">Setup required: Google Web Client ID, MongoDB, and real authentication.</p>}
 
         <p className="form-footnote">
           {mode === 'login' ? 'New to ServiceFlow?' : 'Already have an account?'}{' '}
