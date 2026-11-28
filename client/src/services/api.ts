@@ -32,10 +32,11 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   })
 
   if (!response.ok) {
-    const message = await response.text()
-    throw new Error(message || `Request failed (${response.status})`)
+    const result = await response.json().catch(() => null) as { error?: string } | null
+    throw new Error(result?.error || `Request failed (${response.status})`)
   }
 
+  if (response.status === 204) return undefined as T
   return response.json() as Promise<T>
 }
 
@@ -49,10 +50,51 @@ export async function signIn(email: string, password: string, role: UserRole): P
     return session
   }
 
-  return request<UserSession>('/auth/login', {
+  const result = await request<{ user: UserSession }>('/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ email, password, role }),
+    body: JSON.stringify({ email, password }),
   })
+  localStorage.setItem(SESSION_KEY, JSON.stringify(result.user))
+  return result.user
+}
+
+export async function registerAccount(name: string, email: string, password: string, role: UserRole): Promise<UserSession> {
+  if (DEMO_LOGIN) {
+    if (!email.includes('@') || password.length < 10 || name.trim().length < 2) {
+      throw new Error('Enter your name, a valid email, and a password with at least 10 characters.')
+    }
+    const session: UserSession = { id: 'demo-user', name: name.trim(), email, role }
+    localStorage.setItem(SESSION_KEY, JSON.stringify(session))
+    return session
+  }
+
+  const result = await request<{ user: UserSession }>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify({ name, email, password, role }),
+  })
+  localStorage.setItem(SESSION_KEY, JSON.stringify(result.user))
+  return result.user
+}
+
+export async function signInWithGoogle(credential: string, role: UserRole): Promise<UserSession> {
+  if (DEMO_LOGIN) throw new Error('Google sign-in needs real authentication enabled in the local environment.')
+  const result = await request<{ user: UserSession }>('/auth/google', {
+    method: 'POST',
+    body: JSON.stringify({ credential, role }),
+  })
+  localStorage.setItem(SESSION_KEY, JSON.stringify(result.user))
+  return result.user
+}
+
+export async function getCurrentSession(): Promise<UserSession> {
+  if (DEMO_LOGIN) {
+    const session = getSession()
+    if (!session) throw new Error('Please sign in to continue.')
+    return session
+  }
+  const result = await request<{ user: UserSession }>('/auth/me')
+  localStorage.setItem(SESSION_KEY, JSON.stringify(result.user))
+  return result.user
 }
 
 export async function getBookings(): Promise<Booking[]> {
@@ -86,9 +128,11 @@ export function getSession(): UserSession | null {
   return saved ? JSON.parse(saved) as UserSession : null
 }
 
-export function signOut(): void {
+export async function signOut(): Promise<void> {
+  if (!DEMO_LOGIN) await request<void>('/auth/logout', { method: 'POST' })
   localStorage.removeItem(SESSION_KEY)
 }
 
 export const isDemoMode = DEMO_MODE
 export const isDemoLogin = DEMO_LOGIN
+export const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID ?? ''

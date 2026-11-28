@@ -15,11 +15,11 @@ const bookings = [
   },
 ]
 
-export async function listBookings() {
+export async function listBookings(customerEmail = null) {
   if (mongoose.connection.readyState === 1) {
-    return Booking.find().sort({ createdAt: -1 })
+    return Booking.find(customerEmail ? { email: customerEmail } : {}).sort({ createdAt: -1 })
   }
-  return bookings
+  return customerEmail ? bookings.filter((booking) => booking.email === customerEmail) : bookings
 }
 
 export async function addBooking(input) {

@@ -9,13 +9,20 @@
 - Connected the frontend to the API and added an in-memory demo fallback.
 - Added a Mongoose booking model and database connection path.
 - Added environment examples and Git ignore rules for local secrets and generated files.
+- Added customer/business account registration and email/password sign-in with bcrypt password hashing.
+- Added Google Identity Services button integration and backend verification of Google's signed ID tokens.
+- Added signed, HttpOnly session cookies, current-session and logout endpoints, and role checks on booking routes.
+- Created a private GitHub repository and pushed the project to its `main` branch.
 
 ## Current topic
-MongoDB integration. The code can persist bookings when a MongoDB server is configured. This computer currently has no MongoDB service or `mongod` executable, so the API is still using memory demo mode.
+Authentication setup. The authentication code is implemented, but this computer currently has no MongoDB service or `mongod` executable, and no Google OAuth client ID has been configured. The existing local frontend remains in demo mode until those are provided.
 
 ## Implemented features
 - Responsive React + TypeScript UI with role-specific dashboards.
-- Demo login only; it is not secure authentication.
+- Email/password registration and sign-in, backed by bcrypt hashes and signed HttpOnly cookies when real authentication is enabled.
+- Google sign-in through Google Identity Services; the server verifies the ID token and requires a verified Google email.
+- Protected booking API routes with customer/business/admin role checks when authentication is enabled.
+- Demo login remains available in the ignored local `.env.local` configuration.
 - Booking API: `GET` and `POST /api/bookings`, `PATCH /api/bookings/:id/status`.
 - MongoDB schema validation and JSON ID mapping.
 - `GET /api/health` reports `mongodb` or `memory-demo`.
@@ -30,13 +37,13 @@ MongoDB integration. The code can persist bookings when a MongoDB server is conf
 - Environment variables and the MongoDB/Mongoose persistence path.
 
 ## Remaining topics
-- Connect a real MongoDB instance and verify persistent writes.
-- Real authentication and role-based authorization.
-- More robust validation, automated frontend/backend tests, and security review.
+- Configure a local MongoDB or Atlas URI, private JWT secret, and Google OAuth Web client ID; confirm `/api/health` reports `mongodb`.
+- Verify registration, email/password sign-in, Google sign-in, session persistence, logout, and booking role restrictions with real credentials.
+- Add automated frontend/backend coverage, then review auth rate limiting and production cookie/CORS settings.
 - Gemini API features.
 - Docker and Docker Compose.
-- Git/GitHub workflow and GitHub Actions CI.
+- GitHub Actions CI.
 - Production deployment, monitoring, and maintenance.
 
 ## Next learning task
-Set `MONGODB_URI` to a local MongoDB or Atlas database, then confirm `/api/health` reports `mongodb`. After that, build real authentication and authorization one concept at a time.
+Create a Google OAuth 2.0 Web client ID, add `http://127.0.0.1:5173` as its authorized JavaScript origin, then set the client ID in both local environment files and configure MongoDB. Do not paste private database credentials or the JWT secret into chat; put them directly in the ignored `.env` files.

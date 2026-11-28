@@ -18,6 +18,14 @@
 .form-error { margin: 14px 0 0; color: #a3423d; font-size: 11px; }
 .form-footnote { margin: 22px 0 0; color: #849188; text-align: center; font-size: 11px; }
 .form-footnote a { color: #176b52; font-weight: 650; text-decoration: none; }
+.form-footnote button { padding: 0; border: 0; background: transparent; color: #176b52; font: inherit; font-weight: 650; cursor: pointer; }
+.auth-divider { display: flex; align-items: center; gap: 12px; margin: 20px 0 14px; color: #99a39c; font-size: 9px; }
+.auth-divider::before, .auth-divider::after { height: 1px; flex: 1; background: #edf0ed; content: ''; }
+.google-signin-container { display: flex; min-height: 40px; justify-content: center; }
+.google-signin-fallback { display: flex; width: 100%; min-height: 42px; align-items: center; justify-content: center; gap: 10px; border: 1px solid #dfe4e0; border-radius: 5px; background: #fff; color: #5a655f; font-size: 12px; font-weight: 600; }
+.google-signin-fallback span { color: #4285f4; font-size: 17px; font-weight: 750; }
+.google-signin-fallback:disabled { opacity: .8; }
+.auth-setup-note { margin: 8px 0 0; color: #9aa49d; text-align: center; font-size: 9px; }
 .auth-caption { margin-top: 24px; color: #99a39c; font-size: 10px; }
 
 .booking-layout { width: min(100% - 40px, 760px); padding-top: 24px; }

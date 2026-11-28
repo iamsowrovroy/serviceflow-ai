@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { getBookings, getSession, isDemoLogin, isDemoMode, signOut, updateBookingStatus } from '../services/api'
+import { getBookings, getCurrentSession, getSession, isDemoLogin, isDemoMode, signOut, updateBookingStatus } from '../services/api'
 import type { Booking, UserRole } from '../types/app'
 import './PortalPages.css'
 
@@ -11,7 +11,7 @@ export default function DashboardPage() {
   const roleSegment = pathname.split('/').filter(Boolean).pop()
   const role: UserRole = roleSegment === 'business' || roleSegment === 'admin' ? roleSegment : 'customer'
   const navigate = useNavigate()
-  const session = getSession()
+  const [session, setSession] = useState(() => getSession())
   const sessionEmail = session?.email
   const [bookings, setBookings] = useState<Booking[]>([])
   const [error, setError] = useState('')
@@ -20,8 +20,27 @@ export default function DashboardPage() {
   const customerBookings = role === 'customer' && sessionEmail ? bookings.filter((booking) => booking.email === sessionEmail) : bookings
 
   useEffect(() => {
-    getBookings().then(setBookings).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Could not load bookings.'))
-  }, [])
+    let active = true
+    getCurrentSession()
+      .then((user) => {
+        if (!active) return
+        setSession(user)
+        if (user.role !== role) {
+          navigate(`/dashboard/${user.role}`, { replace: true })
+          return
+        }
+        getBookings().then((result) => { if (active) setBookings(result) })
+          .catch((caught: unknown) => {
+            if (active) setError(caught instanceof Error ? caught.message : 'Could not load bookings.')
+          })
+      })
+      .catch((caught: unknown) => {
+        if (!active) return
+        setError(caught instanceof Error ? caught.message : 'Could not load your account.')
+        navigate('/login', { replace: true })
+      })
+    return () => { active = false }
+  }, [navigate, role])
 
   async function handleConfirm(booking: Booking) {
     setUpdatingId(booking.id)
@@ -36,9 +55,13 @@ export default function DashboardPage() {
     }
   }
 
-  function handleSignOut() {
-    signOut()
-    navigate('/')
+  async function handleSignOut() {
+    try {
+      await signOut()
+      navigate('/')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not sign out.')
+    }
   }
 
   const pageTitle = role === 'customer' ? 'Your services, at a glance.' : role === 'business' ? 'Keep every job moving.' : 'A clear view of the platform.'

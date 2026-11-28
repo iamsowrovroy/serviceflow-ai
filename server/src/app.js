@@ -1,6 +1,7 @@
 import cors from 'cors'
 import express from 'express'
 import bookingRouter from './routes/booking.routes.js'
+import authRouter from './routes/auth.routes.js'
 import healthRouter from './routes/health.routes.js'
 
 const app = express()
@@ -14,6 +15,7 @@ app.get('/', (_request, response) => {
 })
 
 app.use('/api/health', healthRouter)
+app.use('/api/auth', authRouter)
 app.use('/api/bookings', bookingRouter)
 
 app.use((_request, response) => {
